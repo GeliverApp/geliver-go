@@ -1,6 +1,14 @@
 // Auto-generated from openapi.yaml
 package geliver
 
+// CurrentOrganization model
+type CurrentOrganization struct {
+  // ID of the organization associated with the API token.
+  OrganizationID string `json:"organizationID"`
+  // ID of the default sender address, or null if none is configured.
+  DefaultSenderAddressID *string `json:"defaultSenderAddressID"`
+}
+
 // Address model
 type Address struct {
   Address1 string `json:"address1,omitempty"`
