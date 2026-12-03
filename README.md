@@ -50,6 +50,8 @@ Yeni gönderide alıcı için `RecipientAddressID` veya satır içi `RecipientAd
 
 ## Hızlı Başlangıç
 
+API token’ının bağlı olduğu organizasyonu `org, err := c.GetCurrentOrganization(ctx)` ile alabilirsiniz. Çağrı başarılıysa `org.OrganizationID` organizasyonun kimliğidir. Varsayılan gönderici adresi tanımlı değilse `org.DefaultSenderAddressID` değeri `nil` olur.
+
 ```go
 package main
 
