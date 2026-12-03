@@ -6,10 +6,14 @@ This file documents notable changes in the SDK.
 
 ## Sürüm / Version
 
-- Türkçe: Bu değişiklikler `1.2.0` sürümü için hazırlandı.
-- English: These changes are prepared for version `1.2.0`.
+- Türkçe: Bu değişiklikler `1.3.0` sürümü için hazırlandı.
+- English: These changes are prepared for version `1.3.0`.
 
 ## Türkçe
+
+### 1.3.0
+
+- `GetCurrentOrganization(ctx)` API token’ına bağlı organizasyonun kimliğini ve varsa varsayılan gönderici adresinin kimliğini döndürür.
 
 ### 1.2.0
 
@@ -33,6 +37,10 @@ This file documents notable changes in the SDK.
 - README örnekleri, etiketin daha sonra `AcceptOffer(...)` ile satın alınabileceğini açıklar.
 
 ## English
+
+### 1.3.0
+
+- `GetCurrentOrganization(ctx)` returns the organization ID for the API token and the default sender address ID, if configured.
 
 ### 1.2.0
 
