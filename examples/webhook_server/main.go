@@ -32,8 +32,8 @@ func main() {
 			return
 		}
 		deliveryID := r.Header.Get("X-Geliver-Delivery-Id")
-		// Insert deliveryID under a unique key and apply the update in one DB transaction.
-		// A committed duplicate gets 2xx. Roll back transient failures and return 5xx.
+		// If processing for deliveryID already succeeded, return 2xx without repeating it.
+		// On a transient failure, return 5xx so the same delivery can be retried.
 		var evt g.WebhookUpdateTrackingRequest
 		if err := json.Unmarshal(body, &evt); err != nil {
 			w.WriteHeader(http.StatusBadRequest)
