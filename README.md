@@ -188,30 +188,31 @@ fmt.Println(tx.Shipment.ID) // return shipment id, API döndürüyorsa
 
 ## Webhooklar
 
-```go
-import (
-    "encoding/json"
-    "io"
-    "log"
-    "net/http"
+Webhook oluşturma yanıtındaki `data.secret` yalnızca bir kez döner. Bu değeri alıcıda `GELIVER_WEBHOOK_SECRET` olarak saklayın. JSON'u ayrıştırmadan önce ham gövdeyi doğrulayın. SDK, `X-Geliver-Timestamp`, `X-Geliver-Delivery-Id` ve `X-Geliver-Signature` başlıklarıyla HMAC-SHA256 imzasını ve ±5 dakikalık zaman aralığını kontrol eder.
 
-    g "github.com/GeliverApp/geliver-go/pkg/geliver"
-)
+İmzalanan veri, UTF-8 olarak kodlanmış `timestamp + "." + deliveryID + "."` öneki ile ham gövde baytlarının birleşimidir. Anahtar `data.secret` metninin UTF-8 baytlarıdır. Backend sonucu `v1=<hex>` biçiminde gönderir. Geçersiz imzayı 401 ile reddedin. İmzasız eski bir aboneliği imzalı kullanmak için yeniden oluşturun.
 
-func handleWebhook(w http.ResponseWriter, r *http.Request) {
-    body, _ := io.ReadAll(r.Body)
-    // TODO: verify signature (şimdilik devre dışı)
-    var evt g.WebhookUpdateTrackingRequest
-    if err := json.Unmarshal(body, &evt); err != nil {
-        w.WriteHeader(http.StatusBadRequest)
-        return
-    }
-    if evt.Event == "TRACK_UPDATED" {
-        log.Println("Tracking update:", evt.Shipment.TrackingURL, evt.Shipment.TrackingNumber)
-    }
-    w.WriteHeader(http.StatusOK)
-}
+**Tekrar teslimat (idempotency).** Backend bir teslimatı yeniden denerken aynı ID'yi kullanır. İmzayı doğruladıktan sonra aşağıdaki PostgreSQL sorgusunu iş değişikliğiyle aynı transaction içinde çalıştırın. `webhook_receipts.delivery_id` alanı `text PRIMARY KEY` olmalıdır.
+
+```sql
+INSERT INTO webhook_receipts (delivery_id) VALUES ($1)
+ON CONFLICT (delivery_id) DO NOTHING
+RETURNING delivery_id;
 ```
+
+Satır dönerse iş değişikliğini uygulayıp commit edin. Satır dönmezse teslimat daha önce işlenmiştir. Her iki durumda da başarılı işlemden sonra 2xx dönün. Geçici bir hata olursa rollback yapıp 5xx dönün ki aynı teslimat tekrar işlenebilsin.
+
+```go
+if !geliver.VerifyWebhookSignature(body, r.Header, secret) {
+    http.Error(w, "invalid signature", http.StatusUnauthorized)
+    return
+}
+deliveryID := r.Header.Get("X-Geliver-Delivery-Id")
+```
+
+[Webhook alıcısı örneği](examples/webhook_server/main.go)
+
+Kayıtlı aboneliğe imzalı test göndermek için `client.TestWebhookByID(ctx, webhookID)` çağrısını kullanın. Yalnızca tür ve URL ile yapılan test imzasız gönderilir.
 
 ## Alıcı ID'si ile oluşturma (recipientAddressID)
 
