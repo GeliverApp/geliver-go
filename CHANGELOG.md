@@ -6,10 +6,14 @@ This file documents notable changes in the SDK.
 
 ## Sürüm / Version
 
-- Türkçe: Bu değişiklikler `1.3.0` sürümü için hazırlandı.
-- English: These changes are prepared for version `1.3.0`.
+- Türkçe: Bu değişiklikler `1.4.0` sürümü için hazırlandı.
+- English: These changes are prepared for version `1.4.0`.
 
 ## Türkçe
+
+### 1.4.0
+
+- Ham istek gövdesi, teslimat kimliği ve zaman damgasıyla HMAC-SHA256 webhook imzası doğrulanabilir. Kayıtlı webhook kimliğiyle imzalı test teslimatı gönderilebilir.
 
 ### 1.3.0
 
@@ -37,6 +41,10 @@ This file documents notable changes in the SDK.
 - README örnekleri, etiketin daha sonra `AcceptOffer(...)` ile satın alınabileceğini açıklar.
 
 ## English
+
+### 1.4.0
+
+- Verify HMAC-SHA256 webhook signatures over the raw request body, delivery ID and timestamp. Send a signed test delivery using the registered webhook ID.
 
 ### 1.3.0
 
