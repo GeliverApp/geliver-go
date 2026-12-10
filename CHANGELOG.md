@@ -6,14 +6,14 @@ This file documents notable changes in the SDK.
 
 ## Sürüm / Version
 
-- Türkçe: Bu değişiklikler `2.0.0` sürümü için hazırlandı.
-- English: These changes are prepared for version `2.0.0`.
+- Türkçe: Bu değişiklikler `1.5.0` sürümü için hazırlandı.
+- English: These changes are prepared for version `1.5.0`.
 
 ## Türkçe
 
-### 2.0.0
+### 1.5.0
 
-- Yeni modülü `github.com/GeliverApp/geliver-go/v2/pkg/geliver` yolundan içe aktarın. `PriceListParams` ölçülerini ve ağırlığı ondalık metin olarak verin. `ListAddresses` sayfa bilgilerini, `ListWebhooks` ise `[]Webhook` döndürür. `ProviderAccountRequest.IsC2C` eklendi.
+- `PriceListParams` ölçülerini ve ağırlığı ondalık metin olarak verin. `ListAddresses` sayfa bilgilerini, `ListWebhooks` ise `[]Webhook` döndürür. `ProviderAccountRequest.IsC2C` eklendi.
 
 ### 1.4.0
 
@@ -46,9 +46,9 @@ This file documents notable changes in the SDK.
 
 ## English
 
-### 2.0.0
+### 1.5.0
 
-- Import `github.com/GeliverApp/geliver-go/v2/pkg/geliver` and pass decimal strings for dimensions and weight in `PriceListParams`. `ListAddresses` preserves pagination, `ListWebhooks` returns `[]Webhook`, and `ProviderAccountRequest` accepts `IsC2C`.
+- Pass decimal strings for dimensions and weight in `PriceListParams`. `ListAddresses` preserves pagination, `ListWebhooks` returns `[]Webhook`, and `ProviderAccountRequest` accepts `IsC2C`.
 
 ### 1.4.0
 

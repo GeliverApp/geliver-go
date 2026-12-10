@@ -1,6 +1,6 @@
 # Geliver Go SDK
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/GeliverApp/geliver-go/v2.svg)](https://pkg.go.dev/github.com/GeliverApp/geliver-go/v2)
+[![Go Reference](https://pkg.go.dev/badge/github.com/GeliverApp/geliver-go.svg)](https://pkg.go.dev/github.com/GeliverApp/geliver-go)
 
 Geliver Go SDK — Geliver Kargo Pazaryeri (Shipping Marketplace) API için resmi Golang istemcisi.
 Türkiye’nin e‑ticaret gönderim altyapısı için kolay kargo entegrasyonu sağlar.
@@ -24,13 +24,13 @@ Türkiye’nin e‑ticaret gönderim altyapısı için kolay kargo entegrasyonu 
 Requires Go 1.21+.
 
 ```bash
-go get github.com/GeliverApp/geliver-go/v2@latest
+go get github.com/GeliverApp/geliver-go@latest
 ```
 
 İçe aktarma:
 
 ```go
-import g "github.com/GeliverApp/geliver-go/v2/pkg/geliver"
+import g "github.com/GeliverApp/geliver-go/pkg/geliver"
 ```
 
 ## Akış (TR)
@@ -59,7 +59,7 @@ import (
     "context"
     "errors"
     "os"
-    g "github.com/GeliverApp/geliver-go/v2/pkg/geliver"
+    g "github.com/GeliverApp/geliver-go/pkg/geliver"
 )
 
 func example(ctx context.Context) error {

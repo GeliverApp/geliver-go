@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/GeliverApp/geliver-go/v2/pkg/geliver"
+	"github.com/GeliverApp/geliver-go/pkg/geliver"
 )
 
 func ptrs(s string) *string { return &s }
