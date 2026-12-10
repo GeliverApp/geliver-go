@@ -67,8 +67,22 @@ func (c *Client) CreateWebhook(ctx context.Context, url string, typ *string) (ma
 	return out, nil
 }
 
-func (c *Client) ListWebhooks(ctx context.Context) (map[string]any, error) {
-	var out map[string]any
+// Webhook is a registered event subscription.
+type Webhook struct {
+	ID             string `json:"id"`
+	OrganizationID string `json:"organizationID"`
+	Type           string `json:"type"`
+	URL            string `json:"url"`
+	HeaderName     string `json:"headerName"`
+	HeaderValue    string `json:"headerValue"`
+	IsActive       bool   `json:"isActive"`
+	CreatedAt      string `json:"createdAt"`
+	UpdatedAt      string `json:"updatedAt"`
+}
+
+// ListWebhooks returns the registered webhook subscriptions.
+func (c *Client) ListWebhooks(ctx context.Context) ([]Webhook, error) {
+	var out []Webhook
 	if err := c.do(ctx, "GET", "/webhook", nil, nil, &out); err != nil {
 		return nil, err
 	}

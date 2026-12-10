@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/GeliverApp/geliver-go/pkg/geliver"
+	"github.com/GeliverApp/geliver-go/v2/pkg/geliver"
 )
 
 func main() {

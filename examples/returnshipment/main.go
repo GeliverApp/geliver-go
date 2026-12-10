@@ -6,7 +6,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/GeliverApp/geliver-go/pkg/geliver"
+	"github.com/GeliverApp/geliver-go/v2/pkg/geliver"
 )
 
 func main() {
