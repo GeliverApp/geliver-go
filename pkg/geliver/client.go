@@ -69,6 +69,11 @@ func NewClient(token string) *Client {
 }
 
 func (c *Client) do(ctx context.Context, method, path string, q url.Values, body any, out any) error {
+	return c.doRequest(ctx, method, path, q, body, out, nil)
+}
+
+// doRequest decodes the response into out, or into envelopeOut when the caller needs pagination.
+func (c *Client) doRequest(ctx context.Context, method, path string, q url.Values, body, out, envelopeOut any) error {
 	base := strings.TrimRight(c.BaseURL, "/")
 	u, _ := url.Parse(base + path)
 	if q != nil {
@@ -136,6 +141,9 @@ func (c *Client) do(ctx context.Context, method, path string, q url.Values, body
 					_ = json.Unmarshal(root["additionalMessage"], &addl)
 					return &APIError{Status: res.StatusCode, Code: code, Message: msg, AdditionalMessage: addl, Body: root}
 				}
+			}
+			if envelopeOut != nil {
+				return json.Unmarshal(b, envelopeOut)
 			}
 			if data, ok := root["data"]; ok && data != nil {
 				return json.Unmarshal(data, out)
