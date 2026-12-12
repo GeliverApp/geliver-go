@@ -17,10 +17,10 @@ func (c *Client) CreateAddress(ctx context.Context, req CreateAddressRequest) (*
 type AddressesListResponse struct {
     Result            bool      `json:"result,omitempty"`
     AdditionalMessage string    `json:"additionalMessage,omitempty"`
-    Limit             int       `json:"limit,omitempty,string"`
-    Page              int       `json:"page,omitempty,string"`
-    TotalRows         int       `json:"totalRows,omitempty,string"`
-    TotalPages        int       `json:"totalPages,omitempty,string"`
+    Limit             int       `json:"limit,omitempty"`
+    Page              int       `json:"page,omitempty"`
+    TotalRows         int       `json:"totalRows,omitempty"`
+    TotalPages        int       `json:"totalPages,omitempty"`
     Data              []Address `json:"data,omitempty"`
 }
 
@@ -31,7 +31,7 @@ func (c *Client) ListAddresses(ctx context.Context, isRecipient *bool, limit, pa
     if limit != nil { q.Set("limit", itoa(*limit)) }
     if page != nil { q.Set("page", itoa(*page)) }
     var out AddressesListResponse
-    if err := c.do(ctx, "GET", "/addresses", q, nil, &out); err != nil { return nil, err }
+    if err := c.doRequest(ctx, "GET", "/addresses", q, nil, &out.Data, &out); err != nil { return nil, err }
     return &out, nil
 }
 

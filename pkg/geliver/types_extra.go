@@ -29,6 +29,7 @@ type ProviderAccountRequest struct {
     Version         int            `json:"version"`
     IsActive        bool           `json:"isActive"`
     Parameters      map[string]any `json:"parameters,omitempty"`
+    IsC2C           bool           `json:"isC2C"`
     IsPublic        bool           `json:"isPublic"`
     Sharable        bool           `json:"sharable"`
     IsDynamicPrice  bool           `json:"isDynamicPrice"`
