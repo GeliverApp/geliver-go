@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"strings"
@@ -48,41 +49,47 @@ type ListParams struct {
 	IsReturned          *bool
 }
 
-func (c *Client) CreateShipment(ctx context.Context, body map[string]any) (*Shipment, error) {
-	if body == nil {
-		body = map[string]any{}
+func normalizePackage(body map[string]any) map[string]any {
+	payload := maps.Clone(body)
+	for _, key := range []string{"length", "width", "height", "weight"} {
+		if value := payload[key]; value != nil {
+			payload[key] = fmt.Sprint(value)
+		}
 	}
+	return payload
+}
+
+func normalizeShipment(body map[string]any) map[string]any {
+	payload := normalizePackage(body)
+	if order, ok := body["order"].(map[string]any); ok && order != nil {
+		if order["sourceCode"] == nil || order["sourceCode"] == "" {
+			order = maps.Clone(order)
+			order["sourceCode"] = "SDK"
+			payload["order"] = order
+		}
+	}
+	return payload
+}
+
+func (c *Client) CreateShipment(ctx context.Context, body map[string]any) (*Shipment, error) {
 	if err := validateShipmentAddresses(body); err != nil {
 		return nil, err
 	}
-	if ord, ok := body["order"].(map[string]any); ok {
-		if _, ok2 := ord["sourceCode"]; !ok2 || ord["sourceCode"] == "" {
-			ord["sourceCode"] = "SDK"
-			body["order"] = ord
-		}
-	}
 	var out Shipment
-	if err := c.do(ctx, "POST", "/shipments", nil, body, &out); err != nil {
+	if err := c.do(ctx, "POST", "/shipments", nil, normalizeShipment(body), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
 func (c *Client) CreateShipmentTyped(ctx context.Context, body any) (*Shipment, error) {
-	// normalize to map and enforce default sourceCode
-	b, _ := json.Marshal(body)
-	var m map[string]any
-	_ = json.Unmarshal(b, &m)
-	if m == nil {
-		m = map[string]any{}
+	b, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
 	}
-	if ov, ok := m["order"]; ok {
-		if ord, ok2 := ov.(map[string]any); ok2 {
-			if _, ok3 := ord["sourceCode"]; !ok3 || ord["sourceCode"] == "" {
-				ord["sourceCode"] = "SDK"
-				m["order"] = ord
-			}
-		}
+	var m map[string]any
+	if err := json.Unmarshal(b, &m); err != nil {
+		return nil, err
 	}
 	if ra, ok := m["recipientAddress"].(map[string]any); ok {
 		if ph, okp := ra["phone"].(string); !okp || ph == "" {
@@ -154,16 +161,16 @@ func (c *Client) ListShipments(ctx context.Context, p *ListParams) (*ListShipmen
 		}
 	}
 	// The API may return either an envelope with pagination or a plain array.
-	var items []Shipment
-	if err := c.do(ctx, "GET", "/shipments", q, nil, &items); err != nil {
+	var out ListShipmentsResponse
+	if err := c.doRequest(ctx, "GET", "/shipments", q, nil, &out.Data, &out); err != nil {
 		return nil, err
 	}
-	return &ListShipmentsResponse{Data: items}, nil
+	return &out, nil
 }
 
 func (c *Client) UpdatePackage(ctx context.Context, shipmentID string, body map[string]any) (*Shipment, error) {
 	var out Shipment
-	if err := c.do(ctx, "PATCH", "/shipments/"+url.PathEscape(shipmentID), nil, body, &out); err != nil {
+	if err := c.do(ctx, "PATCH", "/shipments/"+url.PathEscape(shipmentID), nil, normalizePackage(body), &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -193,31 +200,36 @@ func (c *Client) CloneShipment(ctx context.Context, shipmentID string) (*Shipmen
 	return &out, nil
 }
 
-// Helpers
+// WaitForOffers polls until the cheapest offer is available or all offers are ready.
 func (c *Client) WaitForOffers(ctx context.Context, shipmentID string, interval time.Duration, timeout time.Duration) (map[string]any, error) {
-	start := time.Now()
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 	for {
 		s, err := c.GetShipment(ctx, shipmentID)
 		if err != nil {
 			return nil, err
 		}
-		// Offers may be a struct type (OfferList) depending on schema
-		// Try struct fields first
-		if s.Offers.PercentageCompleted == 100 {
-			// marshal to map for consistency
-			var out map[string]any
-			// cheap conversion (clients needing strong typing can use models.go directly)
-			out = map[string]any{}
-			out["percentageCompleted"] = s.Offers.PercentageCompleted
-			out["cheapest"] = s.Offers.Cheapest
-			out["fastest"] = s.Offers.Fastest
-			out["list"] = s.Offers.List
-			return out, nil
+		offers := s.Offers
+		if offers != nil && (offers.PercentageCompleted == 100 || offers.Cheapest != nil) {
+			result := map[string]any{
+				"percentageCompleted": offers.PercentageCompleted,
+				"cheapest":            nil,
+				"fastest":             nil,
+				"list":                offers.List,
+			}
+			if offers.Cheapest != nil {
+				result["cheapest"] = offers.Cheapest
+			}
+			if offers.Fastest != nil {
+				result["fastest"] = offers.Fastest
+			}
+			return result, nil
 		}
-		if time.Since(start) > timeout {
-			return nil, errors.New("timeout waiting for offers")
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(interval):
 		}
-		time.Sleep(interval)
 	}
 }
 

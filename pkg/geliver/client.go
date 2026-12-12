@@ -72,7 +72,7 @@ func (c *Client) do(ctx context.Context, method, path string, q url.Values, body
 	return c.doRequest(ctx, method, path, q, body, out, nil)
 }
 
-// doRequest decodes the response into out, or into envelopeOut when the caller needs pagination.
+// doRequest decodes the response into out, or into envelopeOut when the caller needs the whole response.
 func (c *Client) doRequest(ctx context.Context, method, path string, q url.Values, body, out, envelopeOut any) error {
 	base := strings.TrimRight(c.BaseURL, "/")
 	u, _ := url.Parse(base + path)
@@ -91,19 +91,29 @@ func (c *Client) doRequest(ctx context.Context, method, path string, q url.Value
 		req.Header.Set("User-Agent", c.UserAgent)
 	}
 
-	attempt := 0
-	for {
-		res, err := c.HTTP.Do(req)
-		if err != nil {
-			if attempt >= c.MaxRetries {
+	// A failed write may already have been processed by the server.
+	maxRetries := 0
+	if method == http.MethodGet {
+		maxRetries = c.MaxRetries
+	}
+	for attempt := 0; ; attempt++ {
+		if attempt > 0 {
+			if err := backoff(ctx, attempt); err != nil {
 				return err
 			}
-			attempt++
-			backoff(attempt)
+		}
+		res, err := c.HTTP.Do(req)
+		if err != nil {
+			if attempt >= maxRetries {
+				return err
+			}
 			continue
 		}
-		defer res.Body.Close()
-		b, _ := io.ReadAll(res.Body)
+		b, err := io.ReadAll(res.Body)
+		res.Body.Close()
+		if err != nil {
+			return err
+		}
 		if res.StatusCode >= 400 {
 			var parsed map[string]any
 			_ = json.Unmarshal(b, &parsed)
@@ -118,9 +128,7 @@ func (c *Client) doRequest(ctx context.Context, method, path string, q url.Value
 				apiErr.AdditionalMessage = addl
 			}
 			apiErr.Body = parsed
-			if shouldRetry(res.StatusCode) && attempt < c.MaxRetries {
-				attempt++
-				backoff(attempt)
+			if shouldRetry(res.StatusCode) && attempt < maxRetries {
 				continue
 			}
 			return apiErr
@@ -155,10 +163,15 @@ func (c *Client) doRequest(ctx context.Context, method, path string, q url.Value
 
 func shouldRetry(status int) bool { return status == 429 || status >= 500 }
 
-func backoff(attempt int) {
+func backoff(ctx context.Context, attempt int) error {
 	base := time.Duration(200*(1<<(attempt-1))) * time.Millisecond
 	if base > 2*time.Second {
 		base = 2 * time.Second
 	}
-	time.Sleep(base)
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(base):
+		return nil
+	}
 }

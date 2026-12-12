@@ -6,10 +6,16 @@ This file documents notable changes in the SDK.
 
 ## Sürüm / Version
 
-- Türkçe: Bu değişiklikler `1.5.0` sürümü için hazırlandı.
-- English: These changes are prepared for version `1.5.0`.
+- Türkçe: Bu değişiklikler `1.5.1` sürümü için hazırlandı.
+- English: These changes are prepared for version `1.5.1`.
 
 ## Türkçe
+
+### 1.5.1
+
+- Bakiye sorgusu hem bakiye hem de borç tutarını döndürür.
+- Gönderi listesinde sayfalama bilgileri korunur. `Order.ItemIDs` artık `[]string` tipindedir. Paket ölçüleri metin olarak gönderilir.
+- `WaitForOffers` boş teklif yanıtlarını bekler ve en ucuz teklif geldiğinde ya da işlem tamamlandığında döner. HTTP istemcisi yalnızca GET isteklerini otomatik tekrarlar.
 
 ### 1.5.0
 
@@ -45,6 +51,12 @@ This file documents notable changes in the SDK.
 - README örnekleri, etiketin daha sonra `AcceptOffer(...)` ile satın alınabileceğini açıklar.
 
 ## English
+
+### 1.5.1
+
+- Organization balance requests return both balance and debt.
+- Shipment lists retain pagination. `Order.ItemIDs` now uses `[]string`. Package measurements are sent as strings.
+- `WaitForOffers` handles pending offers and returns when the cheapest offer arrives or processing is complete. Automatic retries apply only to GET requests.
 
 ### 1.5.0
 

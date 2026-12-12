@@ -173,7 +173,7 @@ type Order struct {
   BuyerShippingCostCurrency string `json:"buyerShippingCostCurrency,omitempty"`
   CreatedAt string `json:"createdAt,omitempty"`
   ID string `json:"id,omitempty"`
-  ItemIDs *DbStringArray `json:"itemIDs,omitempty"`
+  ItemIDs []string `json:"itemIDs,omitempty"`
   MerchantCode string `json:"merchantCode,omitempty"`
   Notes string `json:"notes,omitempty"`
   OrderCode string `json:"orderCode,omitempty"`
