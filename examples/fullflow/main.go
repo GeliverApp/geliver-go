@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/GeliverApp/geliver-go/pkg/geliver"
 )
@@ -63,14 +64,24 @@ func main() {
 
 	// Etiket indirme: Teklif kabulünden sonra (Transaction) gelen URL'leri kullanabilirsiniz de; URL'lere her shipment nesnesinin içinden ulaşılır.
 
-	// Teklifler create yanıtındaki offers alanında gelir
-	offers := s.Offers
-	if offers.Cheapest == nil {
-		fmt.Println("No cheapest offer available (henüz hazır değil)")
+	var cheapest *geliver.Offer
+	if s.Offers != nil {
+		cheapest = s.Offers.Cheapest
+	}
+	if cheapest == nil && (s.Offers == nil || s.Offers.PercentageCompleted != 100) {
+		offers, err := c.WaitForOffers(ctx, s.ID, time.Second, 30*time.Second)
+		if err != nil {
+			fmt.Println("wait for offers:", err)
+			return
+		}
+		cheapest, _ = offers["cheapest"].(*geliver.Offer)
+	}
+	if cheapest == nil || cheapest.ID == "" {
+		fmt.Println("No cheapest offer available")
 		return
 	}
 
-	trx, err := c.AcceptOffer(ctx, offers.Cheapest.ID)
+	trx, err := c.AcceptOffer(ctx, cheapest.ID)
 	if err != nil {
 		if apiErr, ok := err.(*geliver.APIError); ok {
 			fmt.Println("accept offer API error:", apiErr.Status, apiErr.Code, apiErr.Body)

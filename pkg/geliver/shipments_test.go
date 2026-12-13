@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"testing"
+	"time"
 )
 
 type roundTripperFunc func(*http.Request) (*http.Response, error)
@@ -45,6 +47,10 @@ func TestListShipments(t *testing.T) {
 	out, err := c.ListShipments(context.Background(), &ListParams{Limit: ptrInt(2)})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if out.Limit == nil || *out.Limit != 2 || out.Page == nil || *out.Page != 1 ||
+		out.TotalRows == nil || *out.TotalRows != 2 || out.TotalPages == nil || *out.TotalPages != 1 {
+		t.Fatalf("lost pagination: %+v", out)
 	}
 	if len(out.Data) != 2 {
 		t.Fatalf("expected 2, got %d", len(out.Data))
@@ -283,3 +289,104 @@ func TestCreateReturnShipment_WithWillAccept_ReturnsError(t *testing.T) {
 }
 
 func ptrInt(v int) *int { return &v }
+
+func TestShipmentBareListAndOrderItems(t *testing.T) {
+	c := NewClient("test")
+	c.HTTP.Transport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		return jsonResp(200, []any{map[string]any{"id": "s", "order": map[string]any{"itemIDs": []string{"item-1"}}}}), nil
+	})
+	page, err := c.ListShipments(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Data) != 1 || page.Data[0].Order == nil || len(page.Data[0].Order.ItemIDs) != 1 || page.Data[0].Order.ItemIDs[0] != "item-1" {
+		t.Fatalf("unexpected page: %+v", page)
+	}
+}
+
+func TestGetBalanceKeepsDebtAndChecksErrors(t *testing.T) {
+	c := NewClient("test")
+	body := map[string]any{"result": true, "additionalMessage": "Success", "data": "150.75", "debt": "36.20"}
+	c.HTTP.Transport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		return jsonResp(200, body), nil
+	})
+	b, err := c.GetBalance(context.Background(), "org")
+	if err != nil || !b.Result || b.Data != "150.75" || b.Debt != "36.20" {
+		t.Fatalf("balance=%+v err=%v", b, err)
+	}
+	body["result"] = false
+	if _, err := c.GetBalance(context.Background(), "org"); err == nil {
+		t.Fatal("expected API error")
+	}
+}
+
+func TestWaitForOffers(t *testing.T) {
+	c := NewClient("test")
+	var offers *OfferList
+	calls := 0
+	c.HTTP.Transport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if calls == 2 {
+			offers = &OfferList{PercentageCompleted: 50, Cheapest: &Offer{ID: "cheap"}}
+		}
+		return jsonResp(200, map[string]any{"data": map[string]any{"offers": offers}}), nil
+	})
+	out, err := c.WaitForOffers(context.Background(), "s", time.Millisecond, time.Second)
+	cheapest, _ := out["cheapest"].(*Offer)
+	if err != nil || calls != 2 || cheapest == nil || cheapest.ID != "cheap" {
+		t.Fatalf("calls=%d offers=%+v err=%v", calls, out, err)
+	}
+	offers = &OfferList{PercentageCompleted: 100}
+	out, err = c.WaitForOffers(context.Background(), "s", time.Millisecond, time.Second)
+	if err != nil || out["percentageCompleted"] != float64(100) || out["cheapest"] != nil {
+		t.Fatalf("offers=%+v err=%v", out, err)
+	}
+	offers = nil
+	_, err = c.WaitForOffers(context.Background(), "s", time.Second, 10*time.Millisecond)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("timeout: %v", err)
+	}
+}
+
+func TestPackageMeasurementsAreStrings(t *testing.T) {
+	c := NewClient("test")
+	body := map[string]any{"recipientAddressID": "r", "length": 1.25, "height": 8, "width": "5.00", "weight": 0.75}
+	c.HTTP.Transport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		var sent map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&sent); err != nil {
+			t.Fatal(err)
+		}
+		if sent["length"] != "1.25" || sent["height"] != "8" || sent["width"] != "5.00" || sent["weight"] != "0.75" {
+			t.Fatalf("%s sent %+v", r.Method, sent)
+		}
+		return jsonResp(200, map[string]any{"data": map[string]string{"id": "s"}}), nil
+	})
+	if _, err := c.CreateShipment(context.Background(), body); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.UpdatePackage(context.Background(), "s", body); err != nil {
+		t.Fatal(err)
+	}
+	if body["weight"] != 0.75 {
+		t.Fatal("input was mutated")
+	}
+}
+
+func TestRetryOnlyReads(t *testing.T) {
+	c := NewClient("test")
+	calls := 0
+	c.HTTP.Transport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if calls == 1 {
+			return jsonResp(503, map[string]any{}), nil
+		}
+		return jsonResp(200, map[string]any{"data": map[string]string{"id": "s"}}), nil
+	})
+	if _, err := c.AcceptOffer(context.Background(), "offer"); err == nil || calls != 1 {
+		t.Fatalf("calls=%d err=%v", calls, err)
+	}
+	calls = 0
+	if _, err := c.GetShipment(context.Background(), "s"); err != nil || calls != 2 {
+		t.Fatalf("calls=%d err=%v", calls, err)
+	}
+}

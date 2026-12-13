@@ -119,7 +119,7 @@ func example(ctx context.Context) error {
 
     // Teklifler create yanıtındaki offers alanında gelir
     offers := s.Offers
-    if offers.Cheapest == nil {
+    if offers == nil || offers.Cheapest == nil {
         return errors.New("offers not ready yet; GET /shipments ile tekrar deneyin")
     }
 
